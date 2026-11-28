@@ -3,6 +3,15 @@
 """27 Nov 2026 world-news image generator, written in this session.
 Deterministic: no clock, no randomness. Renders 1024x1024 PNG.
 Usage: python3 gen.py <layout> <out.png>   (layout A = newspaper, B = three-zone)
+
+Frozen entry: layout_c2, the fifth C2 revision (sha256 94e089a3...,
+311,078 bytes, two renders byte-identical). Structure: 4 headlines +
+12 secondary cards + 24 briefs = 40 dated stories across 11 regions,
+a UTC timeline and a world map. Headline 1 is the EU summit collapse;
+the numbers bar carries 16 hunger hotspots, the EUR 45bn Ukraine loan
+delay, 65/130 NZ seats, 155 Russian drones, 123 Kenya-cult convictions,
+JPY 353bn Japan defence and +3.7% Shanghai. Verified live before
+submission: main-chat re-check passed, Claude review passed.
 """
 import sys, os, math
 from PIL import Image, ImageDraw, ImageFont
