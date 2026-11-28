@@ -31,7 +31,22 @@ SC = 2  # Noto CJK SC index inside the TTC
 
 def F(path, size, bold=False):
     idx = SC if path.endswith(".ttc") else 0
-    return ImageFont.truetype(path, size, index=idx)
+    try:
+        return ImageFont.truetype(path, size, index=idx)
+    except TypeError:  # very old Pillow: no index kwarg; .ttf is face 0 anyway
+        return ImageFont.truetype(path, size)
+
+def _tw(d, text, font):
+    # Text width with fallbacks for old Pillow (no textlength): textbbox,
+    # then the pre-10.0 getsize. Locally this always takes the first branch.
+    try:
+        return d.textlength(text, font=font)
+    except AttributeError:
+        try:
+            bb = d.textbbox((0, 0), text, font=font)
+            return bb[2] - bb[0]
+        except AttributeError:
+            return font.getsize(text)[0]
 
 import re as _re
 
@@ -54,7 +69,7 @@ def wrap(d, text, font, width):
     lines, cur = [], ""
     for tok in tokens:
         t = cur + tok
-        if d.textlength(t, font=font) <= width or not cur.strip():
+        if _tw(d, t, font=font) <= width or not cur.strip():
             cur = t
         else:
             lines.append(cur.rstrip())
@@ -64,9 +79,9 @@ def wrap(d, text, font, width):
     return lines
 
 def trunc(d, text, font, width):
-    if d.textlength(text, font=font) <= width:
+    if _tw(d, text, font=font) <= width:
         return text
-    while text and d.textlength(text + "…", font=font) > width:
+    while text and _tw(d, text + "…", font=font) > width:
         text = text[:-1]
     return text + "…"
 
@@ -169,7 +184,7 @@ def scene(d, x, y, w, h, kind, color):
         if h >= 60:
             d.rectangle([x + 8, y + 36, x + w - 8, y + h - 12], fill="#fff", outline=INK)
             f65 = F(SANS_B, 12)
-            tw65 = d.textlength("65/130", font=f65)
+            tw65 = _tw(d, "65/130", font=f65)
             d.text((x + w // 2 - tw65 // 2, y + 36 + (h - 48 - 12) // 2), "65/130", font=f65, fill=RED)
     elif kind == "drone":
         d.ellipse([x + 8, y + 10, x + 30, y + 32], fill="#cbd5e1")
@@ -353,7 +368,7 @@ SCENE = {1: "summit", 2: "hunger", 3: "rubble", 4: "seats", 5: "drone", 6: "quot
 def label_tag(d, x, y, label):
     col = {"OFFICIAL": "#166534", "REPORTED": "#1d4ed8", "CLAIM": "#b91c1c"}[label]
     f = F(SANS_B, 11)
-    w = int(d.textlength(label, font=f)) + 12
+    w = int(_tw(d, label, font=f)) + 12
     d.rounded_rectangle([x, y, x + w, y + 16], radius=8, fill=col)
     d.text((x + w / 2, y + 8), label, font=f, fill="#fff", anchor="mm")
     return w
@@ -1114,7 +1129,7 @@ def layout_c2():
         tx3 = bx + 68
         region_dot(d, tx3, by + 7, region)
         d.text((tx3 + 13, by + 5), region, font=F(SANS_B, 10), fill=GREY)
-        rw = d.textlength(region, font=F(SANS_B, 10))
+        rw = _tw(d, region, font=F(SANS_B, 10))
         d.text((tx3 + 13 + rw + 4, by + 5), "· " + label, font=F(SANS_B, 10), fill=LABEL_COL[label])
         tw = sw - 68 - 8
         ly = by + 20
@@ -1162,7 +1177,7 @@ def layout_c2():
     for region in ["欧洲", "中东", "北美", "东亚", "中国", "东南亚", "非洲", "南亚", "全球", "拉美", "大洋洲"]:
         region_dot(d, rx, ly2 + 1, region)
         d.text((rx + 12, ly2), region, font=F(SANS_R, 9), fill="#374151")
-        rx += 12 + int(d.textlength(region, font=F(SANS_R, 9))) + 8
+        rx += 12 + int(_tw(d, region, font=F(SANS_R, 9))) + 8
     ly2 += 18
     d.text((x2, ly2), "来源：Reuters · AP · AFP · NYT · 新华社 · 国家统计局 · BBC · Kyiv Post · OneTurn · ISEAS",
            font=F(SANS_R, 10), fill=GREY)
