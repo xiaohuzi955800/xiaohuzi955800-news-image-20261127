@@ -17,13 +17,21 @@ import sys, os, math
 from PIL import Image, ImageDraw, ImageFont
 
 W = H = 1024
-SANS_R = "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc"
-SANS_B = "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc"
-SERIF_B = "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc"
+import os as _os
+_HERE = _os.path.dirname(_os.path.abspath(__file__))
+def _font(name, system):
+    # Fonts ship in the repo (fonts/) so the entry also runs where the
+    # system has no CJK fonts; fall back to the system path locally.
+    local = _os.path.join(_HERE, "fonts", name)
+    return local if _os.path.exists(local) else system
+SANS_R = _font("NotoSansCJK-Regular.ttf", "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc")
+SANS_B = _font("NotoSansCJK-Bold.ttf", "/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc")
+SERIF_B = _font("NotoSerifCJK-Bold.ttf", "/usr/share/fonts/opentype/noto/NotoSerifCJK-Bold.ttc")
 SC = 2  # Noto CJK SC index inside the TTC
 
 def F(path, size, bold=False):
-    return ImageFont.truetype(path, size, index=SC)
+    idx = SC if path.endswith(".ttc") else 0
+    return ImageFont.truetype(path, size, index=idx)
 
 import re as _re
 
